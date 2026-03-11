@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Music Player</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        body {
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .player-card {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .thumbnail {
+            width: 100%;
+            aspect-ratio: 1/1;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .btn-control {
+            border: none;
+            background: none;
+            color: #333;
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .btn-control:hover { transform: scale(1.1); }
+        .btn-play {
+            background: #007bff;
+            color: white;
+            border-radius: 50%;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-play:hover { background: #0056b3; color: white; }
+        
+        /* Dragger Styling */
+        .form-range {
+            cursor: pointer;
+        }
+        .time-display {
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container d-flex justify-content-center">
+    <div class="player-card text-center">
+        <img id="thumbnail" src="./asset/cover1.jpg" alt="Album Art" class="thumbnail">
+        
+        <h4 id="title" class="mb-1 text-truncate">Jaalakaari</h4>
+        <p id="artist" class="text-muted mb-4 text-truncate">Sai abyankar</p>
+
+        <audio id="audio" src="./asset/Jaalakaari(KoshalWorld.Com).mp3"></audio>
+
+        <div class="px-2 mb-4">
+            <input type="range" id="progress" class="form-range" value="0" min="0" step="0.1">
+            <div class="d-flex justify-content-between time-display text-muted mt-1">
+                <span id="currentTime">0:00</span>
+                <span id="duration">0:00</span>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between px-3">
+            <button class="btn-control" onclick="prevTrack()">
+                <span class="material-icons">skip_previous</span>
+            </button>
+            
+            <button id="playPauseBtn" class="btn-control btn-play" onclick="togglePlay()">
+                <span id="playIcon" class="material-icons">play_arrow</span>
+            </button>
+            
+            <button class="btn-control" onclick="nextTrack()">
+                <span class="material-icons">skip_next</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const audio = document.getElementById('audio');
+    const playIcon = document.getElementById('playIcon');
+    const title = document.getElementById('title');
+    const artist = document.getElementById('artist');
+    const thumbnail = document.getElementById('thumbnail');
+    const progress = document.getElementById('progress');
+    const currentTimeEl = document.getElementById('currentTime');
+    const durationEl = document.getElementById('duration');
+
+    const tracks = [
+        { name: "Jaalakaari", author: "Sai abyankar", src: "./asset/Jaalakaari(KoshalWorld.Com).mp3", cover: "./asset/Jaalakaari(KoshalWorld.Com).jpg" },
+        { name: "We Don't Talk Anymore", author: "Charlie Puth", src: "./asset/SpotiDown.App - We Dont Talk Anymore (feat. Selena Gomez) - Charlie Puth-Cm-106bpm-440hz.mp3", cover: "./asset/SpotiDown.App - We Dont Talk Anymore (feat. Selena Gomez) - Charlie Puth-Cm-106bpm-440hz.jpg" },
+        { name: "Chikitu", author: "Anirudh Ravichandar", src: "./asset/Chikitu.mp3", cover: "./asset/Chikitu.jpg" },
+        { name: "Vazhiyiren", author: "Anirudh Ravichandar", src: "./asset/Vazhiyiraen.mp3", cover: "./asset/Vazhiyiraen.jpg" },
+        { name: "bye-bye-bye", author: "NSYNC", src: "./asset/bye+bye+bye+deadpool.mp3", cover: "./asset/bye+bye+bye+deadpool.jpg" },
+        { name: "Minnalvala", author: "Jakes Bejoy", src: "./asset/Minnalvala(KoshalWorld.Com).mp3", cover: "./asset/Minnalvala(KoshalWorld.Com).jpg" }
+    ];
+
+    let currentTrackIndex = 0;
+
+    function loadTrack(index) {
+        const track = tracks[index];
+        title.innerText = track.name;
+        artist.innerText = track.author;
+        thumbnail.src = track.cover;
+        audio.src = track.src;
+        progress.value = 0; // Reset dragger for new song
+    }
+
+    function togglePlay() {
+        if (audio.paused) {
+            audio.play();
+            playIcon.innerText = 'pause';
+        } else {
+            audio.pause();
+            playIcon.innerText = 'play_arrow';
+        }
+    }
+
+    // --- NEW DRAGGER LOGIC ---
+
+    // Update progress bar as music plays
+    audio.addEventListener('timeupdate', () => {
+        if (!isNaN(audio.duration)) {
+            const percentage = (audio.currentTime / audio.duration) * 100;
+            progress.value = percentage;
+            
+            currentTimeEl.innerText = formatTime(audio.currentTime);
+            durationEl.innerText = formatTime(audio.duration);
+        }
+    });
+
+    // Handle user dragging the bar
+    progress.addEventListener('input', () => {
+        const seekTime = (progress.value / 100) * audio.duration;
+        audio.currentTime = seekTime;
+    });
+
+    // Format seconds into MM:SS
+    function formatTime(seconds) {
+        const min = Math.floor(seconds / 60);
+        const sec = Math.floor(seconds % 60);
+        return `${min}:${sec < 10 ? '0' + sec : sec}`;
+    }
+
+    // Auto-play next track when current one ends
+    audio.addEventListener('ended', nextTrack);
+
+    // --- NAVIGATION ---
+
+    function nextTrack() {
+        currentTrackIndex = (currentTrackIndex + 1) % tracks.length;
+        loadTrack(currentTrackIndex);
+        audio.play();
+        playIcon.innerText = 'pause';
+    }
+
+    function prevTrack() {
+        currentTrackIndex = (currentTrackIndex - 1 + tracks.length) % tracks.length;
+        loadTrack(currentTrackIndex);
+        audio.play();
+        playIcon.innerText = 'pause';
+    }
+
+    loadTrack(currentTrackIndex);
+</script>
+
+</body>
+</html>
